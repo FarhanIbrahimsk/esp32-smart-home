@@ -1,0 +1,50 @@
+// ============================================================================
+//  Farhan's LED dimmer node: paste this over the "YOUR NODE" section of
+//  node_template.ino. Everything else stays the same.
+//
+//  Wiring (IRLB8721, logic-level N-MOSFET, low-side switch):
+//    GPIO 25 --220R--> Gate          Gate --10k--> GND (keeps it off at boot)
+//    Source -> GND (12V supply GND AND ESP32 GND: common ground)
+//    Drain  -> LED strip "-"         LED strip "+" -> 12V supply "+"
+//    ESP32 powered by USB only. 12V never touches the ESP32.
+//
+//  Commands on home/led/set:  "ON", "OFF", "TOGGLE", or "0".."255"
+//  State on home/led/state:   brightness 0..255
+//
+//  Uses the Arduino-ESP32 core 3.x LEDC API (ledcAttach / ledcWrite on the
+//  pin). On core 2.x it's ledcSetup + ledcAttachPin + ledcWrite(channel).
+// ============================================================================
+
+#define NODE_ID "led"
+
+const int PWM_PIN  = 25;
+const int PWM_FREQ = 5000;   // 5 kHz: above visible flicker, fine for the MOSFET
+const int PWM_BITS = 8;      // duty 0..255
+
+int brightness = 0;          // what we're showing now
+int lastOnLevel = 255;       // what "ON" / "TOGGLE" goes back to
+
+void applyBrightness(int b) {
+  brightness = constrain(b, 0, 255);
+  if (brightness > 0) lastOnLevel = brightness;
+  ledcWrite(PWM_PIN, brightness);
+  publishState(String(brightness));
+}
+
+void nodeSetup() {
+  ledcAttach(PWM_PIN, PWM_FREQ, PWM_BITS);
+  ledcWrite(PWM_PIN, 0);
+}
+
+void nodeHandleCommand(const String& cmd) {
+  if (cmd == "ON")          applyBrightness(lastOnLevel);
+  else if (cmd == "OFF")    applyBrightness(0);
+  else if (cmd == "TOGGLE") applyBrightness(brightness ? 0 : lastOnLevel);
+  else if (cmd.length() && isDigit(cmd[0])) applyBrightness(cmd.toInt());
+  else Serial.printf("Unknown command: %s\n", cmd.c_str());
+}
+
+void nodeLoop() {}
+
+// V1 stretch: perceived brightness isn't linear. Swap ledcWrite's argument for
+// a gamma-corrected value: (int)(pow(brightness / 255.0, 2.2) * 255 + 0.5)
