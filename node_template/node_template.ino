@@ -26,7 +26,7 @@
 // ##  Change only things between START and END.                            ##
 // ############################################################################
 
-#define NODE_ID "led"          // unique per node: "led", "fan", "sensor", "relay"
+#define NODE_ID "demo"         // unique per node: "led", "fan", "sensor", "relay"
 
 const int LED_PIN = 2;          // onboard blue LED on most WROOM-32 dev boards
 

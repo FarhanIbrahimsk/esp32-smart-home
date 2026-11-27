@@ -1,6 +1,6 @@
 # Smart Home System (ESP32 + MQTT)
 
-Phone controls 12V loads over Wi-Fi. One ESP32 per node, Mosquitto on a laptop as the hub.
+Phone controls 12V loads (plus a 24V LED strip) over Wi-Fi. One ESP32 per node, Mosquitto on a laptop as the hub.
 
 ```
 phone (MQTT app) --Wi-Fi--> laptop: Mosquitto :1883 <--Wi-Fi-- ESP32 nodes (led, fan, sensor, relay)
@@ -8,8 +8,19 @@ phone (MQTT app) --Wi-Fi--> laptop: Mosquitto :1883 <--Wi-Fi-- ESP32 nodes (led,
 
 ## Layout
 - `node_template/` - the one sketch every node starts from. Edit only the "YOUR NODE" block.
-- `led_dimmer/led_dimmer_section.txt` - LED dimmer node; pastes over that block (on the `test` branch until verified on hardware).
+- `led_dimmer/` - working LED dimmer sketch (`led_dimmer.ino`). Needs its own `secrets.h`, same as the template.
 - `hub/mosquitto.conf` - broker config.
+
+## LED dimmer wiring
+Runs on a **24V** RGB strip (one color) with its **own 24V adapter**. Never share it with the 12V rail.
+
+| From | To |
+|---|---|
+| 24V + | strip VCC pin |
+| strip red pin | MOSFET Drain (IRLB8721) |
+| MOSFET Source | GND (24V adapter - and ESP32 GND) |
+| GPIO 25 (D25) | 220 ohm, then Gate |
+| Gate | 10k ohm to GND |
 
 ## Network (read this first)
 VCU Wi-Fi won't work: it's WPA2-Enterprise (ESP32 can't easily join) and blocks device-to-device traffic.
